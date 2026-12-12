@@ -40,10 +40,10 @@ Record your plan here before editing code.
 
 ## Test plan
 
-Record the commands you run and what each failure means.
+Results recorded 2026-12-12:
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+- Data-tier command: `npm run test:data --prefix octofit-tracker/backend` — **failed: 4/5 tests**. Four model-validation checks fail because expected required-field errors are missing; the seed/idempotency test passes.
+- API command: `npm run test:api --prefix octofit-tracker/backend` — **failed: 4/4 tests**. Invalid activity/team requests return 501 instead of 400, the leaderboard is empty, and workout suggestions do not match the user's goal/activity.
+- Frontend command: `npm test --prefix octofit-tracker/frontend` — **failed: 15/15 tests**. Expected API content/request behavior and loading, empty, and accessible error states fail across the pages.
+- Backend build command: `npm run build --prefix octofit-tracker/backend` — **passed** (`tsc --noEmit`).
+- Frontend build command: `npm run build --prefix octofit-tracker/frontend` — **passed** (TypeScript check and Vite production build).
