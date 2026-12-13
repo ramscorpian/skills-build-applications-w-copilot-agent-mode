@@ -101,7 +101,29 @@ export async function createTeam(_input: unknown) {
 }
 
 export async function getLeaderboard() {
-  return [];
+  const [teams, activities] = await Promise.all([
+    Team.find().lean(),
+    Activity.find().lean(),
+  ]);
+
+  const totals = new Map<string, number>();
+  for (const activity of activities) {
+    const teamId = activity.team.toString();
+    totals.set(teamId, (totals.get(teamId) ?? 0) + activity.points);
+  }
+
+  return teams
+    .map((team) => ({
+      teamName: team.name,
+      totalPoints: totals.get(team._id.toString()) ?? 0,
+    }))
+    .sort((left, right) =>
+      right.totalPoints - left.totalPoints
+      || left.teamName.localeCompare(right.teamName))
+    .map((entry, index) => ({
+      ...entry,
+      rank: index + 1,
+    }));
 }
 
 export async function suggestWorkouts(_userEmail: string) {
