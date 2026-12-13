@@ -126,8 +126,20 @@ export async function getLeaderboard() {
     }));
 }
 
-export async function suggestWorkouts(_userEmail: string) {
-  return Workout.find().limit(1).lean();
+export async function suggestWorkouts(userEmail: string) {
+  const user = await User.findOne({ email: userEmail }).lean();
+  if (!user) {
+    throw Object.assign(new Error('User not found'), { status: 404 });
+  }
+
+  const [workouts, recentActivity] = await Promise.all([
+    Workout.find({ focus: user.fitnessGoal }).lean(),
+    Activity.findOne({ user: user._id }).sort({ occurredAt: -1 }).lean(),
+  ]);
+  const reason = recentActivity
+    ? `Matches your ${user.fitnessGoal} goal; your latest activity was ${recentActivity.type}.`
+    : `Matches your ${user.fitnessGoal} goal.`;
+  return workouts.map((workout) => ({ ...workout, reason }));
 }
 
 export { User };

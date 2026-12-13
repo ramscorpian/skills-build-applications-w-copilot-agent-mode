@@ -103,4 +103,22 @@ describe('OctoFit API contract', () => {
     expect(unknownResponse.status).toBeGreaterThanOrEqual(400);
     expect(unknownResponse.status).toBeLessThan(500);
   });
+  it('uses the goal without recent activity and returns no unrelated workouts', async () => {
+    await User.create({ name: 'Mona', email: 'mona@example.com', fitnessGoal: 'endurance' });
+    await Workout.create({ title: 'Strength Circuit', focus: 'strength', minutes: 30, difficulty: 'moderate' });
+
+    const empty = await request(app).get('/api/workouts/suggestions/mona%40example.com');
+    expect(empty.status).toBe(200);
+    expect(empty.body.suggestions).toEqual([]);
+
+    await Workout.create({ title: 'Intervals', focus: 'endurance', minutes: 30, difficulty: 'moderate' });
+    const response = await request(app).get('/api/workouts/suggestions/mona%40example.com');
+    expect(response.status).toBe(200);
+    expect(response.body.suggestions).toHaveLength(1);
+    expect(response.body.suggestions[0]).toMatchObject({
+      title: 'Intervals',
+      focus: 'endurance',
+      reason: expect.stringMatching(/endurance/i),
+    });
+  });
 });
