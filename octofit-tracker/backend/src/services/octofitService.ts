@@ -57,7 +57,47 @@ export async function listTeams() {
 }
 
 export async function createTeam(_input: unknown) {
-  throw Object.assign(new Error('Team validation is not implemented yet'), { status: 501 });
+  if (!_input || typeof _input !== 'object') {
+    throw Object.assign(new Error('Invalid team input'), { status: 400 });
+  }
+
+  const { name, mascot, members } = _input as {
+    name?: unknown;
+    mascot?: unknown;
+    members?: unknown;
+  };
+
+  if (typeof name !== 'string' || name.trim().length === 0) {
+    throw Object.assign(new Error('Team name is required'), { status: 400 });
+  }
+  if (typeof mascot !== 'string' || mascot.trim().length === 0) {
+    throw Object.assign(new Error('Team mascot is required'), { status: 400 });
+  }
+
+  const memberIds = members === undefined ? [] : members;
+  if (!Array.isArray(memberIds) || memberIds.some((id) => typeof id !== 'string' || !mongoose.isValidObjectId(id))) {
+    throw Object.assign(new Error('Invalid team members'), { status: 400 });
+  }
+
+  const resolvedMembers = await User.find({
+    _id: { $in: memberIds as string[] },
+  }).lean();
+  if (resolvedMembers.length !== new Set(memberIds).size) {
+    throw Object.assign(new Error('Team members do not exist'), { status: 404 });
+  }
+
+  const team = await Team.create({
+    name: name.trim(),
+    mascot: mascot.trim(),
+    members: resolvedMembers.map((member) => member._id),
+  });
+
+  await User.updateMany(
+    { _id: { $in: resolvedMembers.map((member) => member._id) } },
+    { $set: { team: team._id } },
+  );
+
+  return team;
 }
 
 export async function getLeaderboard() {
